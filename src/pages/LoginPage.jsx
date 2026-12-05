@@ -22,7 +22,7 @@ import {
   resetPassword,
   getAuthErrorMessage,
 } from "../services/authService";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks";
 
 export default function LoginPage({ onNavigate }) {
   const { user, authLoading, logout } = useAuth();
