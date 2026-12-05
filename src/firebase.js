@@ -1,7 +1,4 @@
-// Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-import { getAnalytics, isSupported, logEvent as firebaseLogEvent } from "firebase/analytics";
-import { getFirestore, collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -14,33 +11,60 @@ const firebaseConfig = {
   measurementId: "G-XMRPP910R5"
 };
 
-// Initialize Firebase
+// Initialize Firebase App (lightweight core only)
 export const app = initializeApp(firebaseConfig);
 
-// Initialize Cloud Firestore Database
-export const db = getFirestore(app);
-
-// Initialize Firebase Analytics safely for client browser environments
+// Lazy-loaded Firebase Analytics & Firestore instances
 export let analytics = null;
 let analyticsPromise = null;
+let firestorePromise = null;
 
-if (typeof window !== "undefined") {
-  analyticsPromise = isSupported()
-    .then((supported) => {
+const getAnalyticsInstance = () => {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (cachedAnalyticsModule) return Promise.resolve(cachedAnalyticsModule);
+  if (analyticsPromise) return analyticsPromise;
+
+  analyticsPromise = import("firebase/analytics")
+    .then(async ({ getAnalytics, isSupported, logEvent }) => {
+      const supported = await isSupported();
       if (supported) {
         analytics = getAnalytics(app);
-        console.log("✓ Firebase Analytics initialized successfully (Measurement ID: G-XMRPP910R5)");
-        return analytics;
-      } else {
-        console.warn("Firebase Analytics is not supported in this environment (e.g. adblocker or cookies disabled).");
-        return null;
+        return { instance: analytics, logEvent };
       }
+      return null;
     })
     .catch((err) => {
       console.warn("Firebase Analytics initialization notice:", err);
       return null;
     });
-}
+
+  return analyticsPromise;
+};
+
+let cachedAnalyticsModule = null;
+const ensureAnalytics = async () => {
+  if (cachedAnalyticsModule) return cachedAnalyticsModule;
+  const res = await getAnalyticsInstance();
+  if (res && res.instance) {
+    cachedAnalyticsModule = res;
+    return res;
+  }
+  return null;
+};
+
+const getFirestoreDb = () => {
+  if (!firestorePromise) {
+    firestorePromise = import("firebase/firestore").then(
+      ({ getFirestore, collection, addDoc, serverTimestamp }) => ({
+        db: getFirestore(app),
+        collection,
+        addDoc,
+        serverTimestamp
+      })
+    );
+  }
+  return firestorePromise;
+};
 
 /**
  * Log custom analytics event safely to Firebase Analytics
@@ -49,15 +73,12 @@ if (typeof window !== "undefined") {
  */
 export const trackEvent = async (eventName, eventParams = {}) => {
   try {
-    if (!analytics && analyticsPromise) {
-      await analyticsPromise;
-    }
-    if (analytics) {
-      firebaseLogEvent(analytics, eventName, {
+    const mod = await ensureAnalytics();
+    if (mod) {
+      mod.logEvent(mod.instance, eventName, {
         timestamp: new Date().toISOString(),
         ...eventParams
       });
-      console.log(`[Firebase Analytics] Event: "${eventName}"`, eventParams);
     }
   } catch (error) {
     console.debug(`[Firebase Analytics Notice] Could not log event "${eventName}":`, error);
@@ -70,11 +91,8 @@ export const trackEvent = async (eventName, eventParams = {}) => {
  * @returns {Promise<{ success: boolean, id?: string, error?: any }>}
  */
 export const saveMessageToFirebase = async ({ name, email, service, message }) => {
-  console.log("🔄 [Firebase] Attempting to save message to Firestore...");
-  console.log("🔄 [Firebase] Project ID:", firebaseConfig.projectId);
-  console.log("🔄 [Firebase] Data:", { name, email, service, messageLength: message?.length });
-
   try {
+    const { db, collection, addDoc, serverTimestamp } = await getFirestoreDb();
     const docRef = await addDoc(collection(db, "inquiries"), {
       name: name ? name.trim() : "",
       email: email ? email.trim() : "",
@@ -87,9 +105,6 @@ export const saveMessageToFirebase = async ({ name, email, service, message }) =
       url: typeof window !== "undefined" ? window.location.href : ""
     });
 
-    console.log("✅ [Firebase Firestore] Message stored! Document ID:", docRef.id);
-    console.log("✅ [Firebase Firestore] View at: https://console.firebase.google.com/project/code-vera/firestore/data/~2Finquiries~2F" + docRef.id);
-
     await trackEvent("message_stored_firebase", {
       service: service || "Website Development",
       has_email: Boolean(email),
@@ -98,21 +113,7 @@ export const saveMessageToFirebase = async ({ name, email, service, message }) =
 
     return { success: true, id: docRef.id };
   } catch (error) {
-    console.error("❌ [Firebase Firestore ERROR] Code:", error.code);
-    console.error("❌ [Firebase Firestore ERROR] Message:", error.message);
-    console.error("❌ [Firebase Firestore ERROR] Full error:", error);
-
-    // Specific error guidance
-    if (error.code === "permission-denied") {
-      console.error("🔒 PERMISSION DENIED: Firestore security rules are blocking writes.");
-      console.error("👉 Fix: Go to https://console.firebase.google.com/project/code-vera/firestore/rules");
-      console.error("👉 Add rule: allow create: if true; for the inquiries collection");
-    } else if (error.code === "unavailable") {
-      console.error("🌐 NETWORK ERROR: Cannot reach Firebase servers. Check internet connection.");
-    } else if (error.code === "not-found") {
-      console.error("📂 NOT FOUND: Firestore database may not be created yet.");
-      console.error("👉 Fix: Go to https://console.firebase.google.com/project/code-vera/firestore");
-    }
+    console.error("❌ [Firebase Firestore ERROR]", error.code || error.message);
 
     trackEvent("message_firebase_error", {
       error_code: error.code || "unknown",

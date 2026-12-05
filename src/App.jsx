@@ -1,6 +1,5 @@
-﻿import { useState, useEffect } from 'react'
-import emailjs from '@emailjs/browser'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useState, useEffect, useRef } from 'react'
+import { AnimatePresence, LazyMotion, domAnimation, m } from 'framer-motion'
 import { saveMessageToFirebase, trackEvent } from './firebase'
 import {
   ArrowRight, ArrowUpRight, Menu, X, Code2, Smartphone,
@@ -63,6 +62,7 @@ function App() {
   const [form, setForm] = useState({ name: '', email: '', service: 'Website Development', message: '' })
   const [sending, setSending] = useState(false)
   const [sendStatus, setSendStatus] = useState('')
+  const viewedSectionsRef = useRef(new Set())
 
 
   useEffect(() => {
@@ -74,8 +74,12 @@ function App() {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          setActiveSection(entry.target.id)
-          trackEvent('section_view', { section: entry.target.id })
+          const sectionId = entry.target.id
+          setActiveSection((prev) => (prev === sectionId ? prev : sectionId))
+          if (!viewedSectionsRef.current.has(sectionId)) {
+            viewedSectionsRef.current.add(sectionId)
+            trackEvent('section_view', { section: sectionId })
+          }
         }
       })
     }, { rootMargin: '-25% 0px -60% 0px' })
@@ -118,8 +122,9 @@ function App() {
       console.warn('Firebase submission notice:', fbErr)
     }
 
-    // 2. Also send via EmailJS as direct email alert
+    // 2. Also send via EmailJS as direct email alert (lazy-loaded on submit)
     try {
+      const { default: emailjs } = await import('@emailjs/browser')
       await emailjs.send(
         'service_0kdv6lg',
         'template_sloqnnm',
@@ -170,6 +175,7 @@ function App() {
   ]
 
   return (
+    <LazyMotion features={domAnimation} strict>
     <div className="site-shell">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
@@ -217,7 +223,7 @@ function App() {
         <AnimatePresence>
           {menuOpen && (
             <>
-              <motion.div
+              <m.div
                 className="mobile-nav-backdrop"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -225,7 +231,7 @@ function App() {
                 transition={{ duration: 0.2 }}
                 onClick={closeMenu}
               />
-              <motion.nav
+              <m.nav
                 className="mobile-nav-card"
                 initial={{ opacity: 0, y: -14, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -296,7 +302,7 @@ function App() {
                     <span>WhatsApp Quick Inquiry</span>
                   </a>
                 </div>
-              </motion.nav>
+              </m.nav>
             </>
           )}
         </AnimatePresence>
@@ -305,27 +311,27 @@ function App() {
       <main>
         <section className="hero section-wrap" id="home">
           <div className="hero-content">
-            <motion.div className="eyebrow" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
+            <m.div className="eyebrow" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
               <span className="status-dot" /> DIGITAL INNOVATION STUDIO
-            </motion.div>
-            <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+            </m.div>
+            <m.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
               We build the <span className="gradient-text">future</span><br />
               of digital experiences<span className="gradient-text">.</span>
-            </motion.h1>
-            <motion.p className="hero-description" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+            </m.h1>
+            <m.p className="hero-description" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
               From powerful websites to intelligent software, we transform ambitious ideas into digital products that move businesses forward.
-            </motion.p>
-            <motion.div className="hero-actions" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+            </m.p>
+            <m.div className="hero-actions" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
               <a className="button button-primary" href="#contact" onClick={() => trackEvent('cta_click', { button: 'Start a Project', location: 'hero' })}>Start a Project <ArrowUpRight size={18} /></a>
               <a className="button button-ghost" href="#work" onClick={() => trackEvent('cta_click', { button: 'Explore Our Work', location: 'hero' })}>Explore Our Work <ArrowRight size={18} /></a>
-            </motion.div>
+            </m.div>
             <div className="hero-proof">
               <span><ShieldCheck size={16} /> Quality-focused development</span>
               <span><Globe2 size={16} /> Built for the modern web</span>
             </div>
           </div>
 
-          <motion.div className="hero-visual" initial={{ opacity: 0, scale: 0.75 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1 }}>
+          <m.div className="hero-visual" initial={{ opacity: 0, scale: 0.75 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1 }}>
             <div className="orbit orbit-a" />
             <div className="orbit orbit-b" />
             <div className="orbit orbit-c" />
@@ -334,38 +340,38 @@ function App() {
             <div className="float-card float-card-top"><Code2 size={17} /> <span>Creative Code</span></div>
             <div className="float-card float-card-bottom"><Sparkles size={17} /> <span>Beyond Ordinary</span></div>
             <div className="visual-caption">IDEAS INTO IMPACT <span><Sparkles size={17} /></span></div>
-          </motion.div>
+          </m.div>
 
           <a className="scroll-indicator" href="#services"><span /> Scroll to explore</a>
         </section>
 
         <section className="services section-wrap section-space" id="services">
-          <motion.div className="section-heading" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          <m.div className="section-heading" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <span className="eyebrow">WHAT WE DO</span>
             <h2>Digital solutions.<br /><span className="gradient-text">Real-world impact.</span></h2>
             <p>Everything you need to build, launch and grow your digital presence.</p>
-          </motion.div>
+          </m.div>
           <div className="service-grid">
             {services.map(({ icon: Icon, title, text }, i) => (
-              <motion.article className="service-card" key={title} variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }} transition={{ delay: i * 0.07 }}>
+              <m.article className="service-card" key={title} variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }} transition={{ delay: i * 0.07 }}>
                 <div className="service-icon"><Icon size={23} /></div>
                 <span className="card-index">0{i + 1}</span>
                 <h3>{title}</h3>
                 <p>{text}</p>
                 <a href="#contact" aria-label={`Discuss ${title}`}><ArrowUpRight size={19} /></a>
-              </motion.article>
+              </m.article>
             ))}
           </div>
         </section>
 
         <section className="work section-wrap section-space" id="work">
-          <motion.div className="section-heading heading-row" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          <m.div className="section-heading heading-row" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <div><span className="eyebrow">SELECTED PROJECTS</span><h2>Ideas brought<br /><span className="gradient-text">to life.</span></h2></div>
             <p>A glimpse into the digital experiences and solutions we create.</p>
-          </motion.div>
+          </m.div>
           <div className="project-grid">
             {projects.map((project, i) => (
-              <motion.article className={`project-card project-${i + 1}`} key={project.name} variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+              <m.article className={`project-card project-${i + 1}`} key={project.name} variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
                 <div className="project-art">
                   <div className="project-art-grid" />
                   <div className="project-art-content">
@@ -379,7 +385,7 @@ function App() {
               <button className="round-arrow" onClick={() => { setSelectedProject(project); trackEvent('project_view', { project: project.name, type: project.type }) }} aria-label={`View ${project.name} details`}><ArrowUpRight /></button>
                 </div>
                 <div className="project-tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
-              </motion.article>
+              </m.article>
             ))}
           </div>
         </section>
@@ -389,7 +395,7 @@ function App() {
             <div className="about-orbit"><div className="about-center"><Sparkles size={44} /></div></div>
             <div className="about-note"><span>THINK</span><span>CREATE</span><span>INNOVATE</span></div>
           </div>
-          <motion.div className="about-content" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          <m.div className="about-content" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <span className="eyebrow">WHO WE ARE</span>
             <h2>Technology with<br /><span className="gradient-text">a creative edge.</span></h2>
             <p>Codevera is a digital development studio focused on turning ideas into useful, engaging and reliable digital products.</p>
@@ -430,32 +436,32 @@ function App() {
               <span><Check size={17} /> Clear communication</span>
             </div>
             <a className="button button-primary" href="#contact" onClick={() => trackEvent('cta_click', { button: 'Work With Us', location: 'about' })}>Work With Us <ArrowUpRight size={18} /></a>
-          </motion.div>
+          </m.div>
         </section>
 
         <section className="process section-wrap section-space" id="process">
-          <motion.div className="section-heading" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          <m.div className="section-heading" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <span className="eyebrow">HOW WE WORK</span>
             <h2>From first idea to<br /><span className="gradient-text">final launch.</span></h2>
             <p>A clear process that keeps your project moving forward.</p>
-          </motion.div>
+          </m.div>
           <div className="process-grid">
             {steps.map(([number, title, text], i) => (
-              <motion.div className="process-card" key={number} variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+              <m.div className="process-card" key={number} variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
                 <span className="process-number">{number}</span>
                 <div className="process-line" />
                 <h3>{title}</h3><p>{text}</p>
-              </motion.div>
+              </m.div>
             ))}
           </div>
         </section>
 
         <section className="pricing section-wrap section-space" id="pricing">
-          <motion.div className="section-heading" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          <m.div className="section-heading" variants={reveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <span className="eyebrow">SIMPLE STARTING POINTS</span>
             <h2>Choose your next<br /><span className="gradient-text">digital move.</span></h2>
             <p>Every project is different. These packages help you start the conversation.</p>
-          </motion.div>
+          </m.div>
           <div className="pricing-grid">
             {[
               { name: 'Starter', detail: 'For a strong first impression', price: 'Custom', features: ['Responsive website', 'Essential pages', 'Modern UI design', 'Contact integration'] },
@@ -480,7 +486,7 @@ function App() {
             {faqs.map(([question, answer], i) => (
               <div className={`faq-item ${activeFaq === i ? 'faq-active' : ''}`} key={question}>
                 <button onClick={() => { setActiveFaq(activeFaq === i ? -1 : i); trackEvent('faq_expand', { question_index: i, question: question }) }}><span>{question}</span><ChevronDown size={19} /></button>
-                <AnimatePresence>{activeFaq === i && <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }}>{answer}</motion.p>}</AnimatePresence>
+                <AnimatePresence>{activeFaq === i && <m.p initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }}>{answer}</m.p>}</AnimatePresence>
               </div>
             ))}
           </div>
@@ -526,19 +532,20 @@ function App() {
 
       <AnimatePresence>
         {selectedProject && (
-          <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedProject(null)}>
-            <motion.div className="project-modal" initial={{ opacity: 0, y: 25, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20 }} onClick={e => e.stopPropagation()}>
+          <m.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedProject(null)}>
+            <m.div className="project-modal" initial={{ opacity: 0, y: 25, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20 }} onClick={e => e.stopPropagation()}>
               <button className="modal-close" onClick={() => { setSelectedProject(null); trackEvent('project_modal_close', { project: selectedProject.name }) }} aria-label="Close project details"><X /></button>
               <span className="eyebrow">{selectedProject.type}</span>
               <h2>{selectedProject.name}</h2>
               <p>{selectedProject.desc}</p>
               <div className="project-tags">{selectedProject.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
               <a className="button button-primary" href={`${whatsapp}?text=${encodeURIComponent(`Hello Codevera, I would like to discuss a project similar to ${selectedProject.name}.`)}`} target="_blank" rel="noreferrer" onClick={() => trackEvent('project_inquiry_click', { project: selectedProject.name })}>Discuss a Similar Project <ArrowUpRight size={17} /></a>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
+    </LazyMotion>
   )
 }
 

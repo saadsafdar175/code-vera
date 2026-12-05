@@ -1,5 +1,5 @@
-﻿import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { LazyMotion, domAnimation, m, AnimatePresence } from "framer-motion";
 import {
   ArrowRight, ArrowLeft, Eye, EyeOff, Mail, LockKeyhole,
   UserRound, Chrome, Sparkles, ShieldCheck, LoaderCircle
@@ -142,6 +142,7 @@ export default function LoginPage() {
   };
 
   return (
+    <LazyMotion features={domAnimation} strict>
     <main className="cv-auth">
       <div className="cv-auth-glow cv-auth-glow-one" />
       <div className="cv-auth-glow cv-auth-glow-two" />
@@ -158,7 +159,7 @@ export default function LoginPage() {
       </header>
 
       <section className="cv-auth-main">
-        <motion.div
+        <m.div
           className="cv-auth-card"
           initial={{ opacity: 0, y: 28, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -170,7 +171,7 @@ export default function LoginPage() {
           </div>
 
           <AnimatePresence mode="wait">
-            <motion.div
+            <m.div
               key={mode}
               initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
@@ -296,16 +297,16 @@ export default function LoginPage() {
                   {mode === "register" ? "Sign in" : "Create account"}
                 </button>
               </p>
-            </motion.div>
+            </m.div>
           </AnimatePresence>
 
           <div className="cv-auth-footer">
             <LockKeyhole size={13} />
             Your connection is protected with secure authentication.
           </div>
-        </motion.div>
+        </m.div>
 
-        <motion.div
+        <m.div
           className="cv-auth-side-note"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -314,7 +315,7 @@ export default function LoginPage() {
           <span className="cv-auth-side-line" />
           <span>BUILDING WHAT'S NEXT.</span>
           <span className="cv-auth-side-line" />
-        </motion.div>
+        </m.div>
       </section>
 
       <footer className="cv-auth-bottom">
@@ -322,5 +323,6 @@ export default function LoginPage() {
         <span>DESIGNED FOR WHAT'S NEXT</span>
       </footer>
     </main>
+    </LazyMotion>
   );
 }
