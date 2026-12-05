@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import emailjs from '@emailjs/browser'
 import { AnimatePresence, motion } from 'framer-motion'
 import { saveMessageToFirebase, trackEvent } from './firebase'
@@ -166,6 +166,7 @@ function App() {
     { label: 'About', href: '#about', number: '04' },
     { label: 'Process', href: '#process', number: '05' },
     { label: 'Contact', href: '#contact', number: '06' },
+    { label: 'Login', href: '/login', number: '07' },
   ]
 
   return (
@@ -402,7 +403,7 @@ function App() {
                 <div className="founder-info">
                   <span className="founder-badge">BUILT & DEVELOPED BY</span>
                   <h3 className="founder-name">Muhammad Saad</h3>
-                  <p className="founder-role">Owner — Codevera</p>
+                  <p className="founder-role">Owner â€” Codevera</p>
                 </div>
               </div>
 
@@ -413,7 +414,7 @@ function App() {
                 <div className="founder-info">
                   <span className="founder-badge">MANAGEMENT</span>
                   <h3 className="founder-name">Muhammad Farhan</h3>
-                  <p className="founder-role">Manager — Codevera</p>
+                  <p className="founder-role">Manager â€” Codevera</p>
                 </div>
               </div>
             </div>
@@ -518,7 +519,7 @@ function App() {
         <a className="brand" href="#home"><span className="brand-symbol"><span /></span><span>codevera<span className="brand-dot">.</span></span></a>
         <p>Building meaningful digital experiences.</p>
         <div className="footer-links"><a href="#services">Services</a><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></div>
-        <div className="footer-bottom"><span>Ã‚Â© {new Date().getFullYear()} Codevera. All rights reserved.</span><span>Designed to move you forward <Sparkles size={14} /></span></div>
+        <div className="footer-bottom"><span>Ãƒâ€šÃ‚Â© {new Date().getFullYear()} Codevera. All rights reserved.</span><span>Designed to move you forward <Sparkles size={14} /></span></div>
       </footer>
 
       <a className="floating-whatsapp" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" onClick={() => trackEvent('whatsapp_click', { source: 'floating_button' })}><MessageCircle size={23} /></a>
@@ -542,6 +543,7 @@ function App() {
 }
 
 export default App
+
 
 
 
